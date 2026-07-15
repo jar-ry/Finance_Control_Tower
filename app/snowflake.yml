@@ -1,0 +1,23 @@
+definition_version: "2"
+
+entities:
+  FINANCE_CONTROL_TOWER_APP:
+    type: snowflake-app
+    identifier:
+      name: FINANCE_CONTROL_TOWER_APP
+      database: USER$JARCHEN
+      schema: PUBLIC
+    artifacts:
+      - src: ./*
+        dest: ./
+        ignore:
+          - node_modules
+          - .env*
+          - __pycache__
+          - "*.pyc"
+          - .next
+          - .git
+          - snowflake.log
+
+    query_warehouse: COMPUTE_WH
+    code_workspace: USER$JARCHEN.PUBLIC.SNOWFLAKE_APPS

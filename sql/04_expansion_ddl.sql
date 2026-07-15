@@ -1,0 +1,131 @@
+-- =============================================================================
+-- FINANCE CONTROL TOWER — Expansion DDL (Phase 2)
+-- New schemas: BUDGETS, CAPEX, INTELLIGENCE
+-- Run after 01_ddl.sql
+-- =============================================================================
+
+USE ROLE SYSADMIN;
+USE DATABASE FINANCE_CONTROL_TOWER;
+
+-- =============================================================================
+-- SCHEMA: BUDGETS — Annual budgets and rolling forecast snapshots
+-- =============================================================================
+CREATE SCHEMA IF NOT EXISTS BUDGETS
+    COMMENT = 'Annual budgets and rolling forecast snapshots for BvA reporting';
+
+CREATE OR REPLACE TABLE BUDGETS.ANNUAL_BUDGET (
+    BUDGET_ID           VARCHAR(36) DEFAULT UUID_STRING(),
+    FISCAL_YEAR         INT,
+    FISCAL_PERIOD       INT,
+    COST_CENTRE_ID      VARCHAR(20),
+    GL_CODE             VARCHAR(20),
+    BUDGET_AMOUNT_AUD   FLOAT,
+    VERSION             INT DEFAULT 1,
+    APPROVED_BY         VARCHAR(100),
+    APPROVED_AT         TIMESTAMP_NTZ DEFAULT CURRENT_TIMESTAMP()
+);
+
+CREATE OR REPLACE TABLE BUDGETS.ROLLING_FORECAST (
+    FORECAST_SNAP_ID    VARCHAR(36) DEFAULT UUID_STRING(),
+    SNAPSHOT_DATE       DATE,
+    SNAPSHOT_VERSION    INT,
+    FISCAL_YEAR         INT,
+    FISCAL_PERIOD       INT,
+    COST_CENTRE_ID      VARCHAR(20),
+    GL_CODE             VARCHAR(20),
+    FORECAST_AMOUNT_AUD FLOAT,
+    PRIOR_FORECAST_AUD  FLOAT,
+    ACTUAL_AMOUNT_AUD   FLOAT,
+    GENERATED_AT        TIMESTAMP_NTZ DEFAULT CURRENT_TIMESTAMP()
+);
+
+-- =============================================================================
+-- SCHEMA: CAPEX — Capital expenditure projects and tracking
+-- =============================================================================
+CREATE SCHEMA IF NOT EXISTS CAPEX
+    COMMENT = 'Capital project pipeline, spend tracking, and ROI analysis';
+
+CREATE OR REPLACE TABLE CAPEX.PROJECTS (
+    PROJECT_ID          VARCHAR(36) DEFAULT UUID_STRING(),
+    PROJECT_NAME        VARCHAR(200),
+    PROJECT_TYPE        VARCHAR(50),  -- NEW_STORE, REFURB, TECHNOLOGY, ANKO_EXPANSION
+    DIVISION            VARCHAR(50),
+    REGION              VARCHAR(50),
+    APPROVED_BUDGET_AUD FLOAT,
+    SPENT_TO_DATE_AUD   FLOAT,
+    FORECAST_TOTAL_AUD  FLOAT,
+    STATUS              VARCHAR(20),  -- PROPOSED, APPROVED, IN_PROGRESS, COMPLETE, ON_HOLD
+    START_DATE          DATE,
+    TARGET_COMPLETE     DATE,
+    EXPECTED_ROI_PCT    FLOAT,
+    PAYBACK_MONTHS      INT,
+    APPROVED_BY         VARCHAR(100),
+    NOTES               VARCHAR(2000)
+);
+
+CREATE OR REPLACE TABLE CAPEX.MONTHLY_SPEND (
+    SPEND_ID            VARCHAR(36) DEFAULT UUID_STRING(),
+    PROJECT_ID          VARCHAR(36),
+    FISCAL_YEAR         INT,
+    FISCAL_PERIOD       INT,
+    AMOUNT_AUD          FLOAT,
+    CATEGORY            VARCHAR(50),  -- CONSTRUCTION, FIT_OUT, EQUIPMENT, TECHNOLOGY, OTHER
+    IS_COMMITTED        BOOLEAN DEFAULT FALSE
+);
+
+-- =============================================================================
+-- SCHEMA: INTELLIGENCE — AI-driven insights, anomalies, alerts
+-- =============================================================================
+CREATE SCHEMA IF NOT EXISTS INTELLIGENCE
+    COMMENT = 'Cortex AI outputs: anomaly detection, predictive alerts, commentary';
+
+CREATE OR REPLACE TABLE INTELLIGENCE.ANOMALIES (
+    ANOMALY_ID          VARCHAR(36) DEFAULT UUID_STRING(),
+    DETECTED_AT         TIMESTAMP_NTZ DEFAULT CURRENT_TIMESTAMP(),
+    FISCAL_YEAR         INT,
+    FISCAL_PERIOD       INT,
+    COST_CENTRE_ID      VARCHAR(20),
+    GL_CODE             VARCHAR(20),
+    ACTUAL_AMOUNT       FLOAT,
+    EXPECTED_AMOUNT     FLOAT,
+    DEVIATION_PCT       FLOAT,
+    SEVERITY            VARCHAR(10),  -- HIGH, MEDIUM, LOW
+    AI_COMMENTARY       VARCHAR(2000),
+    STATUS              VARCHAR(20) DEFAULT 'NEW',  -- NEW, ACKNOWLEDGED, RESOLVED
+    RESOLVED_BY         VARCHAR(100),
+    RESOLVED_AT         TIMESTAMP_NTZ
+);
+
+CREATE OR REPLACE TABLE INTELLIGENCE.PREDICTIVE_ALERTS (
+    ALERT_ID            VARCHAR(36) DEFAULT UUID_STRING(),
+    CREATED_AT          TIMESTAMP_NTZ DEFAULT CURRENT_TIMESTAMP(),
+    ALERT_TYPE          VARCHAR(50),  -- THRESHOLD_BREACH, TREND_REVERSAL, FORECAST_MISS
+    METRIC_NAME         VARCHAR(100),
+    CURRENT_VALUE       FLOAT,
+    THRESHOLD_VALUE     FLOAT,
+    PREDICTED_BREACH_DATE DATE,
+    SEVERITY            VARCHAR(10),
+    DIVISION            VARCHAR(50),
+    REGION              VARCHAR(50),
+    AI_RECOMMENDATION   VARCHAR(2000),
+    STATUS              VARCHAR(20) DEFAULT 'ACTIVE'  -- ACTIVE, DISMISSED, RESOLVED
+);
+
+CREATE OR REPLACE TABLE INTELLIGENCE.AI_COMMENTARY (
+    COMMENTARY_ID       VARCHAR(36) DEFAULT UUID_STRING(),
+    GENERATED_AT        TIMESTAMP_NTZ DEFAULT CURRENT_TIMESTAMP(),
+    CONTEXT_TYPE        VARCHAR(50),  -- BVA_VARIANCE, SCENARIO_RESULT, BOARD_PACK, ANOMALY
+    CONTEXT_REF         VARCHAR(100),
+    COMMENTARY_TEXT     VARCHAR(4000),
+    MODEL_USED          VARCHAR(50) DEFAULT 'llama3.1-70b'
+);
+
+-- =============================================================================
+-- GRANTS
+-- =============================================================================
+GRANT ALL PRIVILEGES ON SCHEMA FINANCE_CONTROL_TOWER.BUDGETS TO ROLE FCT_ANALYST;
+GRANT ALL PRIVILEGES ON SCHEMA FINANCE_CONTROL_TOWER.CAPEX TO ROLE FCT_ANALYST;
+GRANT ALL PRIVILEGES ON SCHEMA FINANCE_CONTROL_TOWER.INTELLIGENCE TO ROLE FCT_ANALYST;
+GRANT ALL PRIVILEGES ON ALL TABLES IN SCHEMA FINANCE_CONTROL_TOWER.BUDGETS TO ROLE FCT_ANALYST;
+GRANT ALL PRIVILEGES ON ALL TABLES IN SCHEMA FINANCE_CONTROL_TOWER.CAPEX TO ROLE FCT_ANALYST;
+GRANT ALL PRIVILEGES ON ALL TABLES IN SCHEMA FINANCE_CONTROL_TOWER.INTELLIGENCE TO ROLE FCT_ANALYST;

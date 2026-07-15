@@ -1,0 +1,267 @@
+name: finance_control_tower
+description: >
+  Semantic model for Kmart Group Finance Control Tower.
+  Covers trade performance (sales, margin, units, ASP), P&L actuals,
+  headcount, store performance, and budget data across Kmart and Target divisions.
+
+tables:
+  - name: TRADE_SALES_FACT
+    description: Weekly trade sales data by store, channel, and product
+    base_table:
+      database: FINANCE_CONTROL_TOWER
+      schema: TRADE
+      table: SALES_FACT
+    dimensions:
+      - name: FISCAL_YEAR
+        description: Financial year (FY2024 or FY2025)
+        expr: FISCAL_YEAR
+      - name: FISCAL_PERIOD
+        description: Financial period 1-12 (P1=July, P12=June)
+        expr: FISCAL_PERIOD
+      - name: COST_CENTRE_ID
+        description: Store/cost centre identifier
+        expr: COST_CENTRE_ID
+      - name: CHANNEL_ID
+        description: Sales channel (INSTORE, ONLINE, CC, HD)
+        expr: CHANNEL_ID
+      - name: PRODUCT_ID
+        description: Product identifier linking to product hierarchy
+        expr: PRODUCT_ID
+      - name: IS_PROMOTIONAL
+        description: Whether the sale was during a promotional period
+        expr: IS_PROMOTIONAL
+      - name: IS_CLEARANCE
+        description: Whether the sale was clearance/markdown
+        expr: IS_CLEARANCE
+    measures:
+      - name: TOTAL_SALES
+        description: Total sales revenue in AUD
+        expr: SUM(SALES_AUD)
+      - name: TOTAL_MARGIN
+        description: Total gross margin in AUD
+        expr: SUM(MARGIN_AUD)
+      - name: MARGIN_PERCENT
+        description: Gross margin percentage
+        expr: SUM(MARGIN_AUD) / NULLIF(SUM(SALES_AUD), 0) * 100
+      - name: TOTAL_UNITS
+        description: Total units sold
+        expr: SUM(UNITS)
+      - name: AVG_SELLING_PRICE
+        description: Average selling price per unit
+        expr: SUM(SALES_AUD) / NULLIF(SUM(UNITS), 0)
+      - name: TOTAL_TRANSACTIONS
+        description: Total number of transactions
+        expr: SUM(TRANSACTIONS)
+      - name: AVG_BASKET_VALUE
+        description: Average value per transaction
+        expr: SUM(SALES_AUD) / NULLIF(SUM(TRANSACTIONS), 0)
+      - name: AVG_ITEMS_PER_BASKET
+        description: Average items per transaction
+        expr: SUM(UNITS) / NULLIF(SUM(TRANSACTIONS), 0)
+
+  - name: COST_CENTRE_HIERARCHY
+    description: Store and organisational hierarchy
+    base_table:
+      database: FINANCE_CONTROL_TOWER
+      schema: ACTUALS
+      table: COST_CENTRE_HIER
+    dimensions:
+      - name: COST_CENTRE_ID
+        description: Unique store/centre identifier
+        expr: COST_CENTRE_ID
+      - name: COST_CENTRE_NAME
+        description: Store name
+        expr: COST_CENTRE_NAME
+      - name: DIVISION
+        description: Business division (Kmart Stores, Target Stores, Anko Global)
+        expr: DIVISION
+      - name: REGION
+        description: Geographic region (NSW, VIC, QLD, WA_SA_OTHER)
+        expr: REGION
+      - name: STORE_CLUSTER
+        description: Store cluster grouping
+        expr: STORE_CLUSTER
+      - name: STORE_COUNT
+        description: Number of physical stores in cluster
+        expr: STORE_COUNT
+
+  - name: PRODUCT_HIERARCHY
+    description: Product and merchandise hierarchy
+    base_table:
+      database: FINANCE_CONTROL_TOWER
+      schema: TRADE
+      table: PRODUCT_HIERARCHY
+    dimensions:
+      - name: PRODUCT_ID
+        description: Product identifier
+        expr: PRODUCT_ID
+      - name: PRODUCT_NAME
+        description: Product/category name
+        expr: PRODUCT_NAME
+      - name: CLASS
+        description: Merchandise class (lowest level)
+        expr: CLASS
+      - name: DEPARTMENT
+        description: Merchandise department
+        expr: DEPARTMENT
+      - name: RBU
+        description: Retail Business Unit (highest merchandise level)
+        expr: RBU
+      - name: DIVISION
+        description: Division the product belongs to
+        expr: DIVISION
+
+  - name: CHANNEL_DIMENSION
+    description: Sales channel dimension
+    base_table:
+      database: FINANCE_CONTROL_TOWER
+      schema: TRADE
+      table: CHANNEL_DIM
+    dimensions:
+      - name: CHANNEL_ID
+        description: Channel identifier
+        expr: CHANNEL_ID
+      - name: CHANNEL_NAME
+        description: Channel display name (In-Store, Online, Click & Collect, Home Delivery)
+        expr: CHANNEL_NAME
+      - name: IS_DIGITAL
+        description: Whether channel is digital
+        expr: IS_DIGITAL
+
+  - name: GL_ACTUALS
+    description: General Ledger financial actuals (P&L)
+    base_table:
+      database: FINANCE_CONTROL_TOWER
+      schema: ACTUALS
+      table: GL_ACTUALS
+    dimensions:
+      - name: FISCAL_YEAR
+        expr: FISCAL_YEAR
+      - name: FISCAL_PERIOD
+        expr: FISCAL_PERIOD
+      - name: COST_CENTRE_ID
+        expr: COST_CENTRE_ID
+      - name: GL_CODE
+        description: General Ledger code
+        expr: GL_CODE
+    measures:
+      - name: TOTAL_AMOUNT
+        description: Total GL amount in AUD (positive=revenue, negative=cost)
+        expr: SUM(AMOUNT_AUD)
+
+  - name: PNL_STRUCTURE
+    description: P&L chart of accounts structure
+    base_table:
+      database: FINANCE_CONTROL_TOWER
+      schema: ACTUALS
+      table: PNL_STRUCTURE
+    dimensions:
+      - name: GL_CODE
+        expr: GL_CODE
+      - name: GL_NAME
+        description: GL line item name
+        expr: GL_NAME
+      - name: PNL_LEVEL_1
+        description: Top-level P&L category (Revenue, COGS, Opex, EBIT)
+        expr: PNL_LEVEL_1
+      - name: PNL_LEVEL_2
+        description: Sub-category
+        expr: PNL_LEVEL_2
+
+  - name: STORE_PERFORMANCE
+    description: Store-level KPI metrics
+    base_table:
+      database: FINANCE_CONTROL_TOWER
+      schema: ACTUALS
+      table: STORE_PERFORMANCE
+    dimensions:
+      - name: FISCAL_YEAR
+        expr: FISCAL_YEAR
+      - name: FISCAL_PERIOD
+        expr: FISCAL_PERIOD
+      - name: COST_CENTRE_ID
+        expr: COST_CENTRE_ID
+    measures:
+      - name: STORE_REVENUE
+        expr: SUM(REVENUE_AUD)
+      - name: AVG_BASKET_SIZE
+        expr: AVG(AVG_BASKET_SIZE)
+      - name: AVG_NPS
+        description: Net Promoter Score
+        expr: AVG(NPS_SCORE)
+      - name: AVG_SHRINKAGE
+        expr: AVG(SHRINKAGE_PCT)
+      - name: TOTAL_STORE_TRANSACTIONS
+        expr: SUM(TRANSACTIONS)
+
+relationships:
+  - left_table: TRADE_SALES_FACT
+    right_table: COST_CENTRE_HIERARCHY
+    join_type: inner
+    relationship_type: many_to_one
+    on:
+      - left_column: COST_CENTRE_ID
+        right_column: COST_CENTRE_ID
+
+  - left_table: TRADE_SALES_FACT
+    right_table: PRODUCT_HIERARCHY
+    join_type: inner
+    relationship_type: many_to_one
+    on:
+      - left_column: PRODUCT_ID
+        right_column: PRODUCT_ID
+
+  - left_table: TRADE_SALES_FACT
+    right_table: CHANNEL_DIMENSION
+    join_type: inner
+    relationship_type: many_to_one
+    on:
+      - left_column: CHANNEL_ID
+        right_column: CHANNEL_ID
+
+  - left_table: GL_ACTUALS
+    right_table: COST_CENTRE_HIERARCHY
+    join_type: inner
+    relationship_type: many_to_one
+    on:
+      - left_column: COST_CENTRE_ID
+        right_column: COST_CENTRE_ID
+
+  - left_table: GL_ACTUALS
+    right_table: PNL_STRUCTURE
+    join_type: inner
+    relationship_type: many_to_one
+    on:
+      - left_column: GL_CODE
+        right_column: GL_CODE
+
+verified_queries:
+  - question: What are the total sales for Kmart Stores?
+    sql: >
+      SELECT SUM(s.SALES_AUD) AS TOTAL_SALES
+      FROM FINANCE_CONTROL_TOWER.TRADE.SALES_FACT s
+      JOIN FINANCE_CONTROL_TOWER.ACTUALS.COST_CENTRE_HIER c ON s.COST_CENTRE_ID = c.COST_CENTRE_ID
+      WHERE c.DIVISION = 'Kmart Stores' AND s.FISCAL_YEAR = 2025
+
+  - question: Which RBU has the highest gross margin percentage?
+    sql: >
+      SELECT p.RBU,
+        SUM(s.MARGIN_AUD) / NULLIF(SUM(s.SALES_AUD), 0) * 100 AS MARGIN_PCT
+      FROM FINANCE_CONTROL_TOWER.TRADE.SALES_FACT s
+      JOIN FINANCE_CONTROL_TOWER.TRADE.PRODUCT_HIERARCHY p ON s.PRODUCT_ID = p.PRODUCT_ID
+      WHERE s.FISCAL_YEAR = 2025
+      GROUP BY p.RBU
+      ORDER BY MARGIN_PCT DESC
+
+  - question: What is the sales growth by channel?
+    sql: >
+      SELECT ch.CHANNEL_NAME,
+        SUM(CASE WHEN s.FISCAL_YEAR = 2025 THEN s.SALES_AUD ELSE 0 END) AS SALES_CY,
+        SUM(CASE WHEN s.FISCAL_YEAR = 2024 THEN s.SALES_AUD ELSE 0 END) AS SALES_PY,
+        (SUM(CASE WHEN s.FISCAL_YEAR = 2025 THEN s.SALES_AUD ELSE 0 END) -
+         SUM(CASE WHEN s.FISCAL_YEAR = 2024 THEN s.SALES_AUD ELSE 0 END)) /
+         NULLIF(SUM(CASE WHEN s.FISCAL_YEAR = 2024 THEN s.SALES_AUD ELSE 0 END), 0) * 100 AS GROWTH_PCT
+      FROM FINANCE_CONTROL_TOWER.TRADE.SALES_FACT s
+      JOIN FINANCE_CONTROL_TOWER.TRADE.CHANNEL_DIM ch ON s.CHANNEL_ID = ch.CHANNEL_ID
+      GROUP BY ch.CHANNEL_NAME
+      ORDER BY GROWTH_PCT DESC

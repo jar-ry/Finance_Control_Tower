@@ -1,0 +1,34 @@
+# Dependencies
+app/node_modules/
+
+# Next.js build
+app/.next/
+app/out/
+
+# TypeScript
+app/tsconfig.tsbuildinfo
+
+# Snowflake CLI
+.snowflake/
+
+# Environment
+.env
+.env.local
+.env.*.local
+
+# OS
+.DS_Store
+Thumbs.db
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# Design docs (not needed in production)
+design_brief.md
+gap_analysis.md
+requirements_brief.md
+account_brief.md
+SKILL.md

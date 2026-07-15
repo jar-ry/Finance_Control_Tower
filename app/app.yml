@@ -1,0 +1,11 @@
+install:
+  commands:
+    - ["npm", "ci", "--include=dev"]
+
+run:
+  command: ["node", ".next/standalone/server.js"]
+
+profile:
+  label: "Finance Control Tower"
+  description: "Kmart Group P&L simulation, scenario planning, and financial forecasting tool"
+  icon: icon.svg
